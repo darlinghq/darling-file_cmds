@@ -45,7 +45,7 @@ add_darling_executable(ls ls/cmp.c  ls/ls.c  ls/print.c  ls/util.c)
 target_link_libraries(ls util ncurses)
 add_darling_executable(mkdir mkdir/mkdir.c)
 add_darling_executable(mkfifo mkfifo/mkfifo.c)
-add_darling_executable(mknod mknod/mknod.c)
+add_darling_executable(mknod mknod/mknod.c mknod/pack_dev.c)
 #add_darling_executable(mtree mtree/commoncrypto.c  mtree/compare.c  mtree/create.c  mtree/excludes.c  mtree/misc.c  mtree/mtree.c  mtree/spec.c  mtree/specspec.c  mtree/verify.c) # TODO: incomplete CommonCrypto
 add_darling_executable(mv mv/mv.c)
 add_darling_executable(pathchk pathchk/pathchk.c)
@@ -68,10 +68,6 @@ install(TARGETS gzip pathchk compress chflags ipcrm
 	DESTINATION libexec/darling/usr/bin)
 
 install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/darling/usr/bin)
-install(FILES compress/zcat.sh RENAME zcat
-	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
-	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-	DESTINATION libexec/darling/bin)
 	install(FILES gzip/zdiff gzip/zmore gzip/znew gzip/zforce gzip/gzexe
 		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 		                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
