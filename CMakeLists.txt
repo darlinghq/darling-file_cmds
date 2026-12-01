@@ -56,15 +56,23 @@ add_darling_executable(rmdir rmdir/rmdir.c)
 #add_darling_executable(rmt rmt/rmt.c) # Not included in OS X
 add_darling_executable(stat stat/stat.c)
 add_darling_executable(touch touch/touch.c)
+add_darling_executable(truncate truncate/truncate.c)
+# xattr/xattr.c (file_cmds-400) is not built: /usr/bin/xattr is the Python xattr
+# tool installed by python_modules, which older macOS releases ship, and both
+# would install to the same path.
 
+# humanize_number and expand_number come from libutil
 target_link_libraries(df util)
+target_link_libraries(dd util)
+target_link_libraries(du util)
+target_link_libraries(truncate util)
 
 install(TARGETS chmod cksum cp dd df du
 	ln ls mkdir mknod mv
 	pax rm rmdir stat
 	DESTINATION libexec/darling/bin)
 install(TARGETS gzip pathchk compress chflags ipcrm
-	mkfifo touch
+	mkfifo touch truncate
 	DESTINATION libexec/darling/usr/bin)
 
 install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/darling/usr/bin)
@@ -72,6 +80,10 @@ install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/d
 		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 		                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 		DESTINATION libexec/darling/bin)
+install(FILES base64/base64.sh RENAME base64
+	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
+	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+	DESTINATION libexec/darling/usr/bin)
 install(FILES shar/shar.sh RENAME shar
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
@@ -94,6 +106,8 @@ InstallSymlink(zless libexec/darling/usr/bin/zmore)
 
 # Manpages
 install(FILES
+	base64/base64.1
+	truncate/truncate.1
 	mkdir/mkdir.1
 	mv/mv.1
 	dd/dd.1
