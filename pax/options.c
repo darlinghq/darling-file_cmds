@@ -90,6 +90,7 @@ static void cpio_usage(void);
 #define GETLINE_OUT_OF_MEM 2
 static int getline_error;
 
+char *chdname;
 
 #define GZIP_CMD	"gzip"		/* command to run as gzip */
 #define COMPRESS_CMD	"compress"	/* command to run as compress */
@@ -160,10 +161,6 @@ int ford[] = {F_PAX, F_TAR, F_OTAR, F_CPIO, F_SCPIO, F_ACPIO, F_OCPIO, -1 };
  * Do we have -C anywhere?
  */
 int havechd = 0;
-
-#ifdef DARLING
-char* chdname = NULL;
-#endif
 
 /*
  * options()
