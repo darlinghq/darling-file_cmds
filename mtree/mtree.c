@@ -44,6 +44,7 @@ __FBSDID("$FreeBSD: src/usr.sbin/mtree/mtree.c,v 1.29 2004/06/04 19:29:28 ru Exp
 #include <CoreFoundation/CoreFoundation.h>
 #include <sys/param.h>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 #include <err.h>
 #include <errno.h>
 #include <fts.h>
@@ -57,10 +58,11 @@ __FBSDID("$FreeBSD: src/usr.sbin/mtree/mtree.c,v 1.29 2004/06/04 19:29:28 ru Exp
 #define SECONDS_IN_A_DAY (60 * 60 * 24)
 
 int ftsoptions = FTS_PHYSICAL;
-int cflag, dflag, eflag, iflag, nflag, qflag, rflag, sflag, uflag, Uflag, wflag, mflag, tflag, xflag;
+int xattr_options = XATTR_NOFOLLOW | XATTR_SHOWCOMPRESSION;
+int cflag, dflag, eflag, iflag, nflag, qflag, rflag, sflag, uflag, Uflag, wflag, mflag, tflag, xflag, vflag;
 int insert_mod, insert_birth, insert_access, insert_change, insert_parent;
 struct timespec ts;
-u_int keys;
+u_int64_t keys;
 char fullpath[MAXPATHLEN];
 CFMutableDictionaryRef dict;
 char *filepath;
@@ -101,7 +103,7 @@ main(int argc, char *argv[])
 	atexit(do_cleanup);
 	atexit(print_metrics_to_file);
 
-	while ((ch = getopt(argc, argv, "cdef:iK:k:LnPp:qrs:UuwxX:m:F:t:E:S")) != -1)
+	while ((ch = getopt(argc, argv, "cdef:iK:k:LnPp:qrs:UuvwxX:m:F:t:E:SD")) != -1)
 		switch((char)ch) {
 		case 'c':
 			cflag = 1;
@@ -181,6 +183,9 @@ main(int argc, char *argv[])
 		case 'u':
 			uflag = 1;
 			break;
+		case 'v':
+			vflag = 1;
+			break;
 		case 'w':
 			wflag = 1;
 			break;
@@ -219,6 +224,9 @@ main(int argc, char *argv[])
 			break;
 		case 'S':
 			xflag = 1;
+			break;
+		case 'D':
+			xattr_options &= ~XATTR_SHOWCOMPRESSION;
 			break;
 		case '?':
 		default:
@@ -266,6 +274,10 @@ main(int argc, char *argv[])
 		set_metric_path(dir);
 	}
 
+	if (keys & F_DATALESS) {
+		setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES,
+			       IOPOL_SCOPE_PROCESS, IOPOL_MATERIALIZE_DATALESS_FILES_OFF);
+	}
 	if (cflag) {
 		cwalk();
 		exit(0);
@@ -282,6 +294,9 @@ main(int argc, char *argv[])
 		if (Uflag & (status == MISMATCHEXIT)) {
 			status = 0;
 		} else if (status) {
+			if (vflag) {
+				warnx("mtree_verifyspec returned a non-zero status: %d", status);
+			}
 			RECORD_FAILURE(100, status);
 		}
 		if (mflag) {
@@ -291,6 +306,9 @@ main(int argc, char *argv[])
 			}
 		}
 	}
+	if (status != 0 && vflag) {
+		warnx("mtree exiting with a non-zero status: %d", status);
+	}
 	exit(status);
 }
 
@@ -298,7 +316,7 @@ static void
 usage(void)
 {
 	(void)fprintf(stderr,
-"usage: mtree [-LPUScdeinqruxw] [-f spec] [-K key] [-k key] [-p path] [-s seed] [-m xml dictionary] [-t timestamp]\n"
+"usage: mtree [-LPUScdeinqruxwD] [-f spec] [-K key] [-k key] [-p path] [-s seed] [-m xml dictionary] [-t timestamp]\n"
 "\t[-X excludes]\n");
 	exit(1);
 }
