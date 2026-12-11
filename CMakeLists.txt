@@ -27,7 +27,7 @@ add_darling_executable(cksum cksum/cksum.c  cksum/crc32.c  cksum/crc.c  cksum/pr
 add_darling_executable(compress compress/compress.c  compress/zopen.c)
 add_darling_executable(cp cp/cp.c cp/utils.c)
 add_darling_executable(dd dd/args.c  dd/conv.c  dd/conv_tab.c  dd/dd.c  dd/misc.c  dd/position.c)
-add_darling_executable(df df/df.c df/vfslist.c)
+add_darling_executable(df df/df.c)
 add_darling_executable(du du/du.c)
 
 add_darling_executable(gzip gzip/gzip.c gzip/futimens.c)
@@ -80,10 +80,6 @@ install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/d
 		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 		                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 		DESTINATION libexec/darling/bin)
-install(FILES base64/base64.sh RENAME base64
-	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
-	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-	DESTINATION libexec/darling/usr/bin)
 install(FILES shar/shar.sh RENAME shar
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
@@ -106,7 +102,6 @@ InstallSymlink(zless libexec/darling/usr/bin/zmore)
 
 # Manpages
 install(FILES
-	base64/base64.1
 	truncate/truncate.1
 	mkdir/mkdir.1
 	mv/mv.1
