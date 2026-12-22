@@ -32,7 +32,7 @@
 
 #ifdef __APPLE__
 #include <TargetConditionals.h>
-#if TARGET_OS_OSX
+#if TARGET_OS_OSX && !defined(DARLING) // no libmd in Darling
 #define	WITH_DIGESTS
 #endif
 #include <sys/param.h>

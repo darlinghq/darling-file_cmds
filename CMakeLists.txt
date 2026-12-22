@@ -27,7 +27,7 @@ add_darling_executable(cksum cksum/cksum.c  cksum/crc32.c  cksum/crc.c  cksum/pr
 add_darling_executable(compress compress/compress.c  compress/zopen.c)
 add_darling_executable(cp cp/cp.c cp/utils.c)
 add_darling_executable(dd dd/args.c  dd/conv.c  dd/conv_tab.c  dd/dd.c  dd/misc.c  dd/position.c)
-add_darling_executable(df df/df.c)
+add_darling_executable(df df/df.c df/vfslist.c)
 add_darling_executable(du du/du.c)
 
 add_darling_executable(gzip gzip/gzip.c gzip/futimens.c)
