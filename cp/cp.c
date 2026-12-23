@@ -458,6 +458,19 @@ copy(char *argv[], enum op type, int fts_options, struct stat *root_stat)
 				sep = strchr(to.base, '\0');
 				sep[0] = '/';
 				sep[1] = '\0';
+			} else if (type == FILE_TO_DIR &&
+			    curr->fts_level == FTS_ROOTLEVEL &&
+			    strcmp(curr->fts_name, "..") == 0) {
+				/*
+				 * The copy would land in the parent of the
+				 * target.  Darling does not enforce
+				 * AT_RESOLVE_BENEATH, so refuse it here.
+				 */
+				warnx("%s: not copied, its target is outside %s",
+				    curr->fts_path, to.base);
+				fts_set(ftsp, curr, FTS_SKIP);
+				badcp = rval = 1;
+				continue;
 			} else {
 				/* entering a directory; append its name to to.path */
 				len = snprintf(to.end, END(to.path) - to.end, "%s%s",
@@ -570,7 +583,7 @@ copy(char *argv[], enum op type, int fts_options, struct stat *root_stat)
 				continue;
 			}
 			/* intentionally do not update to.end */
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(DARLING) /* also drops names like a._b */
 			/* Skip ._<file> when using copyfile and <file> exists */
 			if ((pflag || !Xflag)) {
 				char *name = to.end > to.path ? to.end : to.end + 1;
