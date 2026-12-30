@@ -23,8 +23,14 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 #
-# $FreeBSD$
 #
+
+atf_test_case copy_to_empty
+copy_to_empty_body() {
+	printf 'test\n123\r456\r\n789\0z' >testf
+	atf_check -s not-exit:0 -e match:"empty string" \
+	    install testf ""
+}
 
 copy_to_nonexistent_with_opts() {
 	printf 'test\n123\r456\r\n789\0z' >testf
@@ -404,7 +410,161 @@ symbolic_link_relative_absolute_common_body() {
 	fi
 }
 
+atf_test_case set_owner_group_mode
+set_owner_group_mode_head() {
+	atf_set "require.user" "root"
+}
+set_owner_group_mode_body() {
+	local fu=65531 fg=65531
+	local cu=65532 cg=65532
+	local u="$(id -u)"
+	local g="$(id -g)"
+	local m=0755 cm=4444
+	printf "test" >testf
+	atf_check chown "$fu:$fg" testf
+	atf_check chmod "$m" testf
+
+	atf_check install testf testc
+	atf_check_equal "$u:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -o "$cu" testf testc
+	atf_check_equal "$cu:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -g "$cg" testf testc
+	atf_check_equal "$u:$cg:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -o "$cu" -g "$cg" testf testc
+	atf_check_equal "$cu:$cg:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -m "$cm" testf testc
+	atf_check_equal "$u:$g:10$cm" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -o "$cu" -m "$cm" testf testc
+	atf_check_equal "$cu:$g:10$cm" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -g "$cg" -m "$cm" testf testc
+	atf_check_equal "$u:$cg:10$cm" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -o "$cu" -g "$cg" -m "$cm" testf testc
+	atf_check_equal "$cu:$cg:10$cm" "$(stat -f"%u:%g:%p" testc)"
+}
+
+atf_test_case set_owner_group_mode_unpriv
+set_owner_group_mode_unpriv_head() {
+	atf_set "require.user" "root"
+}
+set_owner_group_mode_unpriv_body() {
+	local fu=65531 fg=65531
+	local cu=65532 cg=65532
+	local u="$(id -u)"
+	local g="$(id -g)"
+	local m=0755 cm=4444 cM=0444
+	printf "test" >testf
+	atf_check chown "$fu:$fg" testf
+	atf_check chmod "$m" testf
+
+	atf_check install -U testf testc
+	atf_check_equal "$u:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -o "$cu" testf testc
+	atf_check_equal "$u:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -g "$cg" testf testc
+	atf_check_equal "$u:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -o "$cu" -g "$cg" testf testc
+	atf_check_equal "$u:$g:10$m" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -m "$cm" testf testc
+	atf_check_equal "$u:$g:10$cM" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -o "$cu" -m "$cm" testf testc
+	atf_check_equal "$u:$g:10$cM" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -g "$cg" -m "$cm" testf testc
+	atf_check_equal "$u:$g:10$cM" "$(stat -f"%u:%g:%p" testc)"
+
+	atf_check install -U -o "$cu" -g "$cg" -m "$cm" testf testc
+	atf_check_equal "$u:$g:10$cM" "$(stat -f"%u:%g:%p" testc)"
+}
+
+atf_test_case set_optional_exec
+set_optional_exec_head() {
+	atf_set "require.user" "unprivileged"
+}
+set_optional_exec_body()
+{
+	echo "abc" > testfile.src
+
+	atf_check install -d -m ug+rX testdir
+	atf_check test -x testdir
+
+	atf_check install -m ug+rX testfile.src testfile
+	atf_check test ! -x testfile
+}
+
+#ifdef __APPLE__
+atf_test_case sandbox_fallback
+sandbox_fallback_head() {
+	atf_set "descr" "test sandbox fallback"
+}
+sandbox_fallback_body() {
+	local install=$(realpath "$(which install)")
+	local pwd=$(realpath "${PWD}")
+	mkdir src dst
+	echo "hello, world!" >src/file
+	cat >sandbox-profile <<EOF
+(version 1)
+(deny default)
+(import "system.sb")
+(allow file-read* process-exec
+  (literal "${install}"))
+(allow file-read*
+  (literal "${pwd}/src/file")
+  (literal "${pwd}/dst"))
+(allow file-read-metadata file-write*
+  (literal "${pwd}/dst/file"))
+EOF
+	atf_check -e match:'sandbox detected' \
+	      sandbox-exec -f sandbox-profile \
+	      "${install}" src/file dst/file
+	atf_check cmp src/file dst/file
+}
+
+atf_test_case sandbox_fallback_strip
+sandbox_fallback_strip_head() {
+	atf_set "descr" "test sandbox fallback with stripping"
+}
+sandbox_fallback_strip_body() {
+	local install=$(realpath "$(which install)")
+	local strip=$(realpath "$(which strip)")
+	local pwd=$(realpath "${PWD}")
+	mkdir src dst
+	echo "hello, world!" >src/file
+	cat >sandbox-profile <<EOF
+(version 1)
+(deny default)
+(import "system.sb")
+(allow process-fork)
+(allow file-read* process-exec
+  (literal "${install}")
+  (literal "${strip}"))
+(allow file-read*
+  (literal "${pwd}/src/file")
+  (literal "${pwd}/dst"))
+(allow file-read-metadata file-write*
+  (literal "${pwd}/dst/file"))
+EOF
+	atf_check -e match:'sandbox detected' \
+	      env STRIPBIN="${strip}" \
+	      sandbox-exec -f sandbox-profile \
+	      "${install}" -s src/file dst/file
+	atf_check cmp src/file dst/file
+}
+#endif /* __APPLE__ */
+
 atf_init_test_cases() {
+	atf_add_test_case copy_to_empty
 	atf_add_test_case copy_to_nonexistent
 	atf_add_test_case copy_to_nonexistent_safe
 	atf_add_test_case copy_to_nonexistent_comparing
@@ -444,4 +604,11 @@ atf_init_test_cases() {
 	atf_add_test_case symbolic_link_relative_absolute_source_and_dest2
 	atf_add_test_case symbolic_link_relative_absolute_common
 	atf_add_test_case mkdir_simple
+	atf_add_test_case set_owner_group_mode
+	atf_add_test_case set_owner_group_mode_unpriv
+	atf_add_test_case set_optional_exec
+#ifdef __APPLE__
+	atf_add_test_case sandbox_fallback
+	atf_add_test_case sandbox_fallback_strip
+#endif /* __APPLE__ */
 }

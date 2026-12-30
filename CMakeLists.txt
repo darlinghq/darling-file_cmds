@@ -80,10 +80,6 @@ install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/d
 		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 		                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 		DESTINATION libexec/darling/bin)
-install(FILES base64/base64.sh RENAME base64
-	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
-	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-	DESTINATION libexec/darling/usr/bin)
 install(FILES shar/shar.sh RENAME shar
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
@@ -106,7 +102,6 @@ InstallSymlink(zless libexec/darling/usr/bin/zmore)
 
 # Manpages
 install(FILES
-	base64/base64.1
 	truncate/truncate.1
 	mkdir/mkdir.1
 	mv/mv.1

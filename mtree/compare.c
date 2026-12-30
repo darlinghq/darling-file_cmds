@@ -671,7 +671,44 @@ typeerr:		LABEL;
 			}
 		}
 	}
-	
+	if (s->flags & F_DATALESS) {
+		uint64_t dataless = IS_DATALESS(p->fts_statp);
+		uint64_t node_dataless = (s->st_flags & SF_DATALESS) > 0; // > 0 b/c it is being compared with a boolean
+		if (dataless != node_dataless) {
+			LABEL;
+			(void)printf("%sdataless expected %llu found %llu for file %s\n",
+				     tab, node_dataless, dataless, p->fts_accpath);
+			tab = "\t";
+			if (mflag) {
+				RECORD_FAILURE(1290419, EINVAL);
+			}
+		}
+	}
+	if (s->flags & F_PROTECTION_CLASS) {
+		uint32_t calculated_protection_class = get_protection_class(p->fts_accpath);
+		if (calculated_protection_class != s->protection_class) {
+			LABEL;
+			(void)printf("%sprotectionclass expected %d found %d for file %s\n",
+				     tab, s->protection_class, calculated_protection_class, p->fts_accpath);
+			tab = "\t";
+			if (mflag) {
+				RECORD_FAILURE(1875701, EINVAL);
+			}
+		}
+	}
+	if (s->flags & F_PURGEABLE) {
+		uint64_t purgeable_flags = get_purgeable_flags(p-> fts_accpath);
+		if (purgeable_flags != s->purgeable) {
+			LABEL;
+			(void)printf("%spurgeable expected %llu found %llu for file %s\n",
+				     tab, s->purgeable, purgeable_flags, p->fts_accpath);
+			tab = "\t";
+			if (mflag) {
+				RECORD_FAILURE(2365295, EINVAL);
+			}
+		}
+	}
+
 	return (label);
 }
 

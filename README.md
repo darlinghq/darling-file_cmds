@@ -2,7 +2,7 @@
 
 ## Upstream URL
 
-https://github.com/apple-oss-distributions/file_cmds/tree/file_cmds-321.100.11
+https://github.com/apple-oss-distributions/file_cmds/tree/file_cmds-479
 
 ## Updating Source
 
