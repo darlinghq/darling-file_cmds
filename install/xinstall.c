@@ -1335,8 +1335,11 @@ copy(int from_fd, const char *from_name, int to_fd, const char *to_name,
 		err(EX_OSERR, "lseek: %s", to_name);
 
 #ifndef BOOTSTRAP_XINSTALL
-	/* Try copy_file_range() if no digest is requested */
-	if (digesttype == DIGEST_NONE) {
+	/*
+	 * Try copy_file_range() if no digest is requested.  Files in Linux's
+	 * /proc have content but size 0, which only the read loop copies.
+	 */
+	if (digesttype == DIGEST_NONE && size > 0) {
 #ifdef __APPLE__
 		ret = fcopyfile(from_fd, to_fd, NULL,
 		    COPYFILE_DATA | COPYFILE_DATA_SPARSE);

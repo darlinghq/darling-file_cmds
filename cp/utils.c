@@ -381,8 +381,10 @@ copy_file(const FTSENT *entp, bool dne, bool beneath)
 	 * If we weren't asked to create a hard or soft link, and both the
 	 * source and the destination are regular files, use fcopyfile(3),
 	 * which has the ability to preserve holes if the source is sparse.
+	 * It copies st_size bytes, and that is 0 for files in Linux's /proc.
 	 */
-	if (S_ISREG(fs->st_mode) && S_ISREG(to_stat.st_mode)) {
+	if (S_ISREG(fs->st_mode) && S_ISREG(to_stat.st_mode) &&
+	    fs->st_size > 0) {
 		/*
 		 * The documentation doesn't say, but copyfile_state_t is
 		 * a pointer to a struct, and copyfile_state_alloc() can

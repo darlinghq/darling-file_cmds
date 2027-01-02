@@ -325,7 +325,7 @@ do_move(const char *from, const char *to)
 	if (errno == EXDEV) {
 		struct stat tsb;
 		int serrno = errno;
-		if (lstat(to, &tsb) == 0 &&
+		if (lstat(to, &tsb) == 0 && lstat(from, &sb) == 0 &&
 		    S_ISDIR(sb.st_mode) != S_ISDIR(tsb.st_mode))
 			serrno = S_ISDIR(tsb.st_mode) ? EISDIR : ENOTDIR;
 		errno = serrno;
